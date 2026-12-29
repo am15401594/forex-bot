@@ -1,0 +1,31 @@
+name: forex-bot
+on:
+  schedule:
+    - cron: "2,17,32,47 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: forex-bot
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python bot.py
+        env:
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+          TD_KEY: ${{ secrets.TD_KEY }}
+          TEST: ${{ github.event_name == 'workflow_dispatch' }}
+      - name: Save state
+        run: |
+          if [ -f state.txt ]; then
+            git config user.name bot
+            git config user.email bot@users.noreply.github.com
+            git add state.txt
+            git diff --cached --quiet || (git commit -m state && git push)
+          fi
